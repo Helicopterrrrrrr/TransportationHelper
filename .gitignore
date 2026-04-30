@@ -1,0 +1,16 @@
+.env
+.env.local
+.env.*.local
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pip-tmp/
+.pip-cache/
+
+# Runtime data copied/generated locally.
+data/chroma_db/
+data/model_cache/
+*.log
