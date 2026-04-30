@@ -111,6 +111,15 @@ class RAGService:
             raise ValueError("Question cannot be empty.")
 
         normalized_history = history or []
+        if not self.settings.rag_enabled:
+            response = self._invoke_fallback(normalized_question, normalized_history)
+            return AnswerResult(
+                answer=response,
+                sources=[],
+                retrieval_mode="deepseek_only",
+                hyde_used=False,
+            )
+
         retrieval = self._prepare_retrieval(
             normalized_question,
             normalized_history,
@@ -146,11 +155,20 @@ class RAGService:
             raise ValueError("Question cannot be empty.")
 
         normalized_history = history or []
-        retrieval = self._prepare_retrieval(
-            normalized_question,
-            normalized_history,
-            top_k=top_k,
-            use_hyde=use_hyde,
+        retrieval = (
+            RetrievalResult(
+                docs=[],
+                sources=[],
+                mode="deepseek_only",
+                hyde_used=False,
+            )
+            if not self.settings.rag_enabled
+            else self._prepare_retrieval(
+                normalized_question,
+                normalized_history,
+                top_k=top_k,
+                use_hyde=use_hyde,
+            )
         )
         yield {
             "type": "start",
@@ -159,7 +177,7 @@ class RAGService:
         }
 
         answer_parts: list[str] = []
-        if retrieval.mode == "deepseek_fallback":
+        if self._uses_direct_deepseek(retrieval.mode):
             messages = self._fallback_prompt.format_messages(
                 question=normalized_question,
                 history=self._format_history(normalized_history),
@@ -204,6 +222,7 @@ class RAGService:
             "retriever_max_k": self.settings.retriever_max_k,
             "retrieval_min_relevance_score": self.settings.retrieval_min_relevance_score,
             "retrieval_min_accepted_docs": self.settings.retrieval_min_accepted_docs,
+            "rag_enabled": self.settings.rag_enabled,
             "deepseek_fallback_enabled": self.settings.deepseek_fallback_enabled,
             "hyde_enabled": self.settings.hyde_enabled,
             "manifest": manifest,
@@ -217,6 +236,14 @@ class RAGService:
         top_k: int | None,
         use_hyde: bool | None,
     ) -> RetrievalResult:
+        if not self.settings.rag_enabled:
+            return RetrievalResult(
+                docs=[],
+                sources=[],
+                mode="deepseek_only",
+                hyde_used=False,
+            )
+
         unavailable_reason = self._retrieval_unavailable_reason()
         if unavailable_reason:
             if self.settings.deepseek_fallback_enabled and self._api_key_configured():
@@ -366,6 +393,10 @@ class RAGService:
             return False
         min_docs = max(1, self.settings.retrieval_min_accepted_docs)
         return len(scored_docs) < min_docs
+
+    @staticmethod
+    def _uses_direct_deepseek(retrieval_mode: str) -> bool:
+        return retrieval_mode in {"deepseek_fallback", "deepseek_only"}
 
     def _invoke_rag(
         self,

@@ -93,6 +93,7 @@ RETRIEVER_K=5
 RETRIEVER_MAX_K=20
 RETRIEVAL_MIN_RELEVANCE_SCORE=0.50
 RETRIEVAL_MIN_ACCEPTED_DOCS=2
+RAG_ENABLED=true
 DEEPSEEK_FALLBACK_ENABLED=true
 HYDE_ENABLED=true
 MAX_HISTORY_TURNS=6
@@ -195,12 +196,21 @@ Content-Type: application/json
 5. 按相关度排序，过滤低于 `RETRIEVAL_MIN_RELEVANCE_SCORE` 的片段。
 6. 达标片段数量少于 `RETRIEVAL_MIN_ACCEPTED_DOCS` 时，回退到 DeepSeek 自身能力回答。
 
+如果希望完全跳过知识库检索，直接调用 DeepSeek API 回答，可以设置：
+
+```env
+RAG_ENABLED=false
+```
+
+此时系统不会加载本地 ChromaDB 或 embedding 模型，回答结果中也不会返回知识库来源。
+
 ## 常用调参
 
 - `RETRIEVER_K`：默认进入 RAG 上下文的最大片段数。
 - `RETRIEVER_MAX_K`：接口允许的 top-k 上限。
 - `RETRIEVAL_MIN_RELEVANCE_SCORE`：相关度阈值，越高越保守。
 - `RETRIEVAL_MIN_ACCEPTED_DOCS`：最少达标片段数量，不足则回退。
+- `RAG_ENABLED`：是否启用知识库检索。设为 `false` 时直接调用 DeepSeek。
 - `HYDE_ENABLED`：是否启用 HyDE 混合检索。
 - `DEEPSEEK_FALLBACK_ENABLED`：知识库低置信度时是否允许模型自行回答。
 

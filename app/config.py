@@ -78,6 +78,7 @@ class Settings:
     retriever_max_k: int = _int_from_env("RETRIEVER_MAX_K", 20)
     retrieval_min_relevance_score: float = _float_from_env("RETRIEVAL_MIN_RELEVANCE_SCORE", 0.50)
     retrieval_min_accepted_docs: int = _int_from_env("RETRIEVAL_MIN_ACCEPTED_DOCS", 2)
+    rag_enabled: bool = _bool_from_env("RAG_ENABLED", True)
     deepseek_fallback_enabled: bool = _bool_from_env("DEEPSEEK_FALLBACK_ENABLED", True)
     hyde_enabled: bool = _bool_from_env("HYDE_ENABLED", True)
     max_history_turns: int = _int_from_env("MAX_HISTORY_TURNS", 6)
